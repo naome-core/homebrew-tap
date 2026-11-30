@@ -64,12 +64,28 @@ def updated_source(name, source, release):
     return source[:pin.start()] + replacement + source[pin.end():]
 
 
+def latest_release(name):
+    response = subprocess.run(
+        ["gh", "api", "--include", f"repos/naome-core/{name}/releases/latest"],
+        capture_output=True,
+        text=True,
+    )
+    if response.returncode:
+        # The public tap token cannot see releases from the private Network repository.
+        if name == "naome-network" and re.match(r"HTTP/\S+ 404\b", response.stdout):
+            print("::warning::naome-network: latest release unavailable; keeping the existing pin")
+            return None
+        raise RuntimeError(f"{name}: release lookup failed: {response.stderr.strip()}")
+    _, _, body = response.stdout.partition("\n\n")
+    return json.loads(body)
+
+
 def main():
     formula_root = Path(__file__).resolve().parent.parent / "Formula"
     for name in FORMULAS:
-        release = json.loads(subprocess.check_output(
-            ["gh", "api", f"repos/naome-core/{name}/releases/latest"], text=True,
-        ))
+        release = latest_release(name)
+        if release is None:
+            continue
         formula = formula_root / f"{name}.rb"
         source = formula.read_text(encoding="utf-8")
         updated = updated_source(name, source, release)

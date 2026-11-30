@@ -29,4 +29,4 @@ Publish an immutable `vX.Y.Z` release with the corresponding asset.
 - Network uses `naome-network-vX.Y.Z-macos-arm64.tar.gz`.
 - Protocol uses `naome-protocol-X.Y.Z.crate`.
 
-The workflow takes the asset URL and SHA-256 from GitHub. It tests `naome-network` on Apple Silicon and `naome-protocol` on Apple Silicon and Linux before pushing updates to `main`. Run `brew update`, then `brew upgrade naome-network naome-protocol` to install the published versions.
+The workflow takes the asset URL and SHA-256 from GitHub. It tests updates to `naome-network` on Apple Silicon and tests `naome-protocol` on Apple Silicon and Linux before pushing to `main`. If GitHub cannot find the Network release, the sync keeps its existing pin and continues with Protocol. Run `brew update`, then `brew upgrade naome-network naome-protocol` to install the published versions.
