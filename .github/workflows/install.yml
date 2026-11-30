@@ -42,9 +42,18 @@ jobs:
           git checkout --detach "$NAOME_BASE_SHA"
           python3 -c 'import base64, os, sys; sys.stdout.buffer.write(base64.b64decode(os.environ["NAOME_FORMULA_PATCH"], validate=True))' | git apply
 
-      - name: Install and test NAOME Network
+      - name: Install and test NAOME Network when its formula changes
         if: runner.os == 'macOS'
+        env:
+          NAOME_BASE_SHA: ${{ inputs.base_sha || github.event.pull_request.base.sha || github.event.before }}
         run: |
+          git cat-file -e "${NAOME_BASE_SHA}^{commit}" 2>/dev/null || \
+            git fetch --no-tags origin "$NAOME_BASE_SHA"
+          changed=$(git diff --name-only "$NAOME_BASE_SHA" -- Formula/naome-network.rb)
+          if [[ -z "$changed" ]]; then
+            echo 'NAOME Network formula is unchanged.'
+            exit 0
+          fi
           brew install naome-core/tap/naome-network
           brew test naome-network
 
