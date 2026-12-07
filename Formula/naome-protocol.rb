@@ -21,13 +21,14 @@ class NaomeProtocol < Formula
     cli = bin/"nao"
     assert_equal "nao #{version}", shell_output("#{cli} --version").strip
 
-    (testpath/"reading.txt").write("instrument readback\n")
-    id = JSON.parse(shell_output("#{cli} blob reading.txt"))
-    head = JSON.parse(shell_output("#{cli} snapshot readback --root #{id}"))
+    reading = testpath/"reading.txt"
+    reading.write("instrument readback\n")
+    descriptor = JSON.parse(shell_output("#{cli} capture reading.txt text/plain"))
+    head = JSON.parse(shell_output("#{cli} snapshot readback --root #{descriptor}"))
 
     system cli, "export", head, "exchange.json"
     system cli, "--db", "receiver.sqlite", "import", "exchange.json", "--expected-head", head
-    system cli, "--db", "receiver.sqlite", "resolve", head, id, "received.txt"
-    assert_equal (testpath/"reading.txt").read, (testpath/"received.txt").read
+    system cli, "--db", "receiver.sqlite", "recover", head, descriptor, "received.txt", "--bytes", reading.size.to_s
+    assert_equal reading.read, (testpath/"received.txt").read
   end
 end
