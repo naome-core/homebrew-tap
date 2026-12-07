@@ -1,8 +1,8 @@
 class NaomeProtocol < Formula
   desc "Store and exchange research evidence in local archives"
   homepage "https://github.com/naome-core/naome-protocol"
-  url "https://github.com/naome-core/naome-protocol/releases/download/v0.1.12/naome-protocol-0.1.12.crate"
-  sha256 "027588280d1c34dc3d5b159811c1a78ea3bff902d9fb3f30698e24a6727ac237"
+  url "https://github.com/naome-core/naome-protocol/releases/download/v0.1.13/naome-protocol-0.1.13.crate"
+  sha256 "eebe5c04bd201161922660f67fe6545b8a4077fecef9a2be49c203ad6141beeb"
   license "MIT"
 
   depends_on "rust" => :build
