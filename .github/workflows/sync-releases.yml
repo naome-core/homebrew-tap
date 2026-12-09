@@ -1,6 +1,8 @@
 name: Sync NAOME releases
 
 on:
+  schedule:
+    - cron: "19 * * * *"
   workflow_dispatch:
     inputs:
       retries_left:
@@ -22,35 +24,35 @@ jobs:
     timeout-minutes: 5
     outputs:
       base_sha: ${{ steps.update.outputs.base_sha }}
-      formula_patch: ${{ steps.update.outputs.formula_patch }}
+      package_patch: ${{ steps.update.outputs.package_patch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.ref }}
           persist-credentials: false
-      - name: Compare formulas with the latest releases
+      - name: Compare packages with the latest releases
         id: update
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 tools/sync_releases.py
-          git diff --check -- Formula/
-          if git diff --quiet -- Formula/; then
-            echo 'No formula updates are ready.'
+          git diff --check -- Formula/ Casks/
+          if git diff --quiet -- Formula/ Casks/; then
+            echo 'No package updates are ready.'
           else
-            git diff -- Formula/
+            git diff -- Formula/ Casks/
             printf 'base_sha=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-            patch=$(git diff -- Formula/ | base64 -w 0)
-            printf 'formula_patch=%s\n' "$patch" >> "$GITHUB_OUTPUT"
+            patch=$(git diff -- Formula/ Casks/ | base64 -w 0)
+            printf 'package_patch=%s\n' "$patch" >> "$GITHUB_OUTPUT"
           fi
 
   test:
     needs: prepare
-    if: needs.prepare.outputs.formula_patch != ''
+    if: needs.prepare.outputs.package_patch != ''
     uses: ./.github/workflows/install.yml
     with:
       base_sha: ${{ needs.prepare.outputs.base_sha }}
-      formula_patch: ${{ needs.prepare.outputs.formula_patch }}
+      package_patch: ${{ needs.prepare.outputs.package_patch }}
 
   publish:
     needs: [prepare, test]
@@ -65,12 +67,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.prepare.outputs.base_sha }}
-      - name: Publish the tested formula changes
+      - name: Publish the tested package changes
         id: publish
         shell: bash
         env:
           NAOME_BASE_SHA: ${{ needs.prepare.outputs.base_sha }}
-          NAOME_FORMULA_PATCH: ${{ needs.prepare.outputs.formula_patch }}
+          NAOME_PACKAGE_PATCH: ${{ needs.prepare.outputs.package_patch }}
         run: |
           current_main() {
             git ls-remote --exit-code origin refs/heads/main | cut -f1
@@ -86,10 +88,10 @@ jobs:
           }
 
           retry_if_stale
-          printf '%s' "$NAOME_FORMULA_PATCH" | base64 -d | git apply --index
+          printf '%s' "$NAOME_PACKAGE_PATCH" | base64 -d | git apply --index
           git -c user.name='github-actions[bot]' \
             -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
-            commit -m 'Update NAOME Homebrew formulas'
+            commit -m 'Update NAOME Homebrew packages'
           if ! git push origin HEAD:refs/heads/main; then
             retry_if_stale
             exit 1
@@ -107,7 +109,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          NAOME_RETRIES_LEFT: ${{ inputs.retries_left }}
+          NAOME_RETRIES_LEFT: ${{ inputs.retries_left || '2' }}
         run: |
           case "$NAOME_RETRIES_LEFT" in
             1|2) gh workflow run sync-releases.yml --repo "$GITHUB_REPOSITORY" --ref main \

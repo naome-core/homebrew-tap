@@ -9,7 +9,7 @@ on:
       base_sha:
         type: string
         default: ""
-      formula_patch:
+      package_patch:
         type: string
         default: ""
 
@@ -20,11 +20,11 @@ jobs:
   install:
     name: Install and test (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 15
+    timeout-minutes: 18
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-15, ubuntu-24.04]
+        runner: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
 
     steps:
       - name: Set up Homebrew and check out the tap
@@ -32,32 +32,24 @@ jobs:
         with:
           stable: true
 
-      - name: Apply the candidate formula changes
-        if: inputs.formula_patch
+      - name: Install and upgrade naonet
         env:
-          NAOME_BASE_SHA: ${{ inputs.base_sha }}
-          NAOME_FORMULA_PATCH: ${{ inputs.formula_patch }}
-        run: |
-          git fetch --no-tags origin "$NAOME_BASE_SHA"
-          git checkout --detach "$NAOME_BASE_SHA"
-          python3 -c 'import base64, os, sys; sys.stdout.buffer.write(base64.b64decode(os.environ["NAOME_FORMULA_PATCH"], validate=True))' | git apply
-
-      - name: Install and test NAOME Network when its formula changes
-        if: runner.os == 'macOS'
-        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
           NAOME_BASE_SHA: ${{ inputs.base_sha || github.event.pull_request.base.sha || github.event.before }}
+          NAOME_PACKAGE_PATCH: ${{ inputs.package_patch }}
         run: |
           git cat-file -e "${NAOME_BASE_SHA}^{commit}" 2>/dev/null || \
             git fetch --no-tags origin "$NAOME_BASE_SHA"
-          changed=$(git diff --name-only "$NAOME_BASE_SHA" -- Formula/naome-network.rb)
-          if [[ -z "$changed" ]]; then
-            echo 'NAOME Network formula is unchanged.'
-            exit 0
+          if [[ -n "$NAOME_PACKAGE_PATCH" ]]; then
+            git checkout --detach "$NAOME_BASE_SHA"
+            printf '%s' "$NAOME_PACKAGE_PATCH" | base64 -d | git apply
           fi
-          brew install naome-core/tap/naome-network
-          brew test naome-network
+          bash tools/test_naonet.sh "$NAOME_BASE_SHA"
 
       - name: Install and test NAOME Protocol
+        if: matrix.runner == 'macos-15' || matrix.runner == 'ubuntu-24.04'
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
         run: |
           brew install naome-core/tap/naome-protocol
           brew test naome-protocol
