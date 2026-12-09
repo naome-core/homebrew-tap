@@ -14,4 +14,11 @@ cask "naonet" do
   homepage "https://naome.net/"
 
   binary "naonet"
+  on_macos do
+    caveats <<~EOS
+      The macOS binary is not yet notarized. If macOS blocks the first launch,
+      see Apple's instructions for approving naonet in Privacy & Security:
+        https://support.apple.com/en-us/102445
+    EOS
+  end
 end
