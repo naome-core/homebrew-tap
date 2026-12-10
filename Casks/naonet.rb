@@ -2,11 +2,11 @@ cask "naonet" do
   arch arm: "aarch64", intel: "x86_64"
   os macos: "apple-darwin", linux: "unknown-linux-gnu"
 
-  version "0.7.0"
-  sha256 arm:          "395491825f10cfd9b4f65f32fd4c947507e7a995d6e627655c424b1b5202e296",
-         intel:        "e9be7bff7168cf9d2cc5bded9e967c86b68165d4451c4f802dcbb1509b64a76d",
-         arm64_linux:  "1a3cd3efee9acdb313e74bed1c1f2700f924ada598af242959bb0937df39d088",
-         x86_64_linux: "7ed6d38a2826b05eac73088373126aade90797bdf365726123aec5dd36c9bb70"
+  version "0.7.1"
+  sha256 arm:          "f717e395de4f8c8667efdff3ee0fbfb64afe960de826a6bab4e4d6bf24ed9d52",
+         intel:        "d1ffbdd5dd2a2f66a3dbf04c1c3d09176b7d93d5f6770f37ab1f4a36fb075cee",
+         arm64_linux:  "f8d1c609a9702fa95b2191eb74dd9ff8ff34eb9e176c3c23eb318f0ac26c3baa",
+         x86_64_linux: "37930910b9a1e1a2a7c27f414271252d77bf90f097f19c9569e4c6128c92daf3"
 
   url "https://storage.googleapis.com/naome-network-cli-downloads/download/v#{version}/naonet-#{arch}-#{os}.tar.gz"
   name "NAOME Network CLI"
