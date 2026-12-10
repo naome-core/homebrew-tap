@@ -8,7 +8,7 @@ cask "naonet" do
          arm64_linux:  "9c0758347afce81c8faf9737723f8b358145f2e3caad87d5ba95f61226c2f461",
          x86_64_linux: "898bc868106714b78c71d7ef4122e638c1e425b40e2f088855253ba5ee5ac64d"
 
-  url "https://naome.net/download/v#{version}/naonet-#{arch}-#{os}.tar.gz"
+  url "https://storage.googleapis.com/naome-network-cli-downloads/download/v#{version}/naonet-#{arch}-#{os}.tar.gz"
   name "NAOME Network CLI"
   desc "Submit research claims and retrieve results from NAOME Network"
   homepage "https://naome.net/"

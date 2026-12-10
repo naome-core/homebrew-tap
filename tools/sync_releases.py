@@ -6,7 +6,7 @@ import re
 import subprocess
 from urllib.request import urlopen
 
-NETWORK_MANIFEST = "https://naome.net/download/latest.json"
+NETWORK_MANIFEST = "https://storage.googleapis.com/naome-network-cli-downloads/download/latest.json"
 NETWORK_ASSETS = {
     "arm": "naonet-aarch64-apple-darwin.tar.gz",
     "intel": "naonet-x86_64-apple-darwin.tar.gz",
