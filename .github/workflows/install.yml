@@ -3,7 +3,9 @@ name: Test Homebrew installs
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md']
   pull_request:
+    paths-ignore: ['**.md']
   workflow_call:
     inputs:
       base_sha:
@@ -16,15 +18,37 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: install-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  select:
+    runs-on: ubuntu-24.04
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      needed: ${{ steps.plan.outputs.needed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.base_sha || github.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s tools
+      - id: plan
+        env:
+          PACKAGE_PATCH: ${{ inputs.package_patch }}
+        run: python3 tools/install_matrix.py >> "$GITHUB_OUTPUT"
+
   install:
+    needs: select
+    if: needs.select.outputs.needed == 'true'
     name: Install and test (${{ matrix.runner }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 18
     strategy:
       fail-fast: false
-      matrix:
-        runner: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
 
     steps:
       - name: Set up Homebrew and check out the tap
@@ -32,9 +56,8 @@ jobs:
         with:
           stable: true
 
-      - name: Install and upgrade naonet
+      - name: Prepare the package candidate
         env:
-          HOMEBREW_NO_AUTO_UPDATE: '1'
           NAOME_BASE_SHA: ${{ inputs.base_sha || github.event.pull_request.base.sha || github.event.before }}
           NAOME_PACKAGE_PATCH: ${{ inputs.package_patch }}
         run: |
@@ -44,10 +67,16 @@ jobs:
             git checkout --detach "$NAOME_BASE_SHA"
             printf '%s' "$NAOME_PACKAGE_PATCH" | base64 -d | git apply
           fi
-          bash tools/test_naonet.sh "$NAOME_BASE_SHA"
+
+      - name: Install and upgrade naonet
+        if: matrix.cask
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          NAOME_BASE_SHA: ${{ inputs.base_sha || github.event.pull_request.base.sha || github.event.before }}
+        run: bash tools/test_naonet.sh "$NAOME_BASE_SHA"
 
       - name: Install and test NAOME Protocol
-        if: matrix.runner == 'macos-15' || matrix.runner == 'ubuntu-24.04'
+        if: matrix.protocol
         env:
           HOMEBREW_NO_AUTO_UPDATE: '1'
         run: |
