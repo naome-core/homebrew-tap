@@ -36,13 +36,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 tools/sync_releases.py
-          git diff --check -- Formula/ Casks/
-          if git diff --quiet -- Formula/ Casks/; then
+          git diff --check -- Formula/
+          if git diff --quiet -- Formula/; then
             echo 'No package updates are ready.'
           else
-            git diff -- Formula/ Casks/
+            git diff -- Formula/
             printf 'base_sha=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-            patch=$(git diff -- Formula/ Casks/ | base64 -w 0)
+            patch=$(git diff -- Formula/ | base64 -w 0)
             printf 'package_patch=%s\n' "$patch" >> "$GITHUB_OUTPUT"
           fi
 

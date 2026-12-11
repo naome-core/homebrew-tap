@@ -10,24 +10,16 @@ from install_matrix import changed_paths, matrix
 
 
 class InstallMatrixTests(unittest.TestCase):
-    def test_selects_each_supported_install(self):
+    def test_selects_protocol_install_tests(self):
         cases = [
-            (["README.md", "docs/install.md", "CONTRIBUTING.md"], 0, 0),
-            (["Casks/naonet.rb", "README.md"], 4, 0),
-            (["tools/test_naonet.sh"], 4, 0),
-            (["Formula/naome-protocol.rb"], 0, 2),
-            (["Casks/naonet.rb", "Formula/naome-protocol.rb"], 4, 2),
-            ([".github/workflows/sync-releases.yml"], 4, 2),
-            (["tools/sync_releases.py"], 4, 2),
-            (["future-shared-file"], 4, 2),
+            (["README.md", "docs/install.md", "CONTRIBUTING.md"], set()),
+            (["Formula/naome-protocol.rb"], {"macos-15", "ubuntu-24.04"}),
+            ([".github/workflows/sync-releases.yml"], {"macos-15", "ubuntu-24.04"}),
+            (["tools/sync_releases.py"], {"macos-15", "ubuntu-24.04"}),
         ]
-        for paths, casks, protocols in cases:
+        for paths, runners in cases:
             with self.subTest(paths=paths):
-                entries = matrix(paths)["include"]
-                self.assertEqual(len(entries), max(casks, protocols))
-                self.assertEqual(sum(row["cask"] for row in entries), casks)
-                self.assertEqual({row["runner"] for row in entries if row["protocol"]},
-                                 {"macos-15", "ubuntu-24.04"} if protocols else set())
+                self.assertEqual({row["runner"] for row in matrix(paths)["include"]}, runners)
 
     def test_pr_merge_and_multi_commit_push_include_the_complete_candidate(self):
         import json
@@ -39,7 +31,7 @@ class InstallMatrixTests(unittest.TestCase):
             git("commit", "--allow-empty", "-qm", "base")
             before = git("rev-parse", "HEAD").decode().strip()
             git("switch", "--quiet", "-c", "candidate")
-            for filename in ["Formula/naome-protocol.rb", "Casks/naonet.rb"]:
+            for filename in ["Formula/naome-protocol.rb", "tools/sync_releases.py"]:
                 p = Path(tmp, filename)
                 p.parent.mkdir()
                 p.touch()
@@ -54,7 +46,7 @@ class InstallMatrixTests(unittest.TestCase):
                 os.chdir(tmp)
                 for name in ["pull_request", "push"]:
                     with patch.dict(os.environ, GITHUB_EVENT_NAME=name, GITHUB_EVENT_PATH=str(event), PACKAGE_PATCH=""):
-                        self.assertCountEqual(changed_paths(), ["Casks/naonet.rb", "Formula/naome-protocol.rb"])
+                        self.assertCountEqual(changed_paths(), ["tools/sync_releases.py", "Formula/naome-protocol.rb"])
             finally:
                 os.chdir(previous)
 
@@ -62,7 +54,7 @@ class InstallMatrixTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             git = lambda *args: subprocess.check_output(["git", "-C", tmp, *args])
             git("init", "--quiet")
-            path = Path(tmp, "Casks", "naonet.rb")
+            path = Path(tmp, "Formula", "naome-protocol.rb")
             path.parent.mkdir()
             path.write_text("before\n")
             git("add", ".")
@@ -74,7 +66,7 @@ class InstallMatrixTests(unittest.TestCase):
             try:
                 os.chdir(tmp)
                 with patch.dict(os.environ, PACKAGE_PATCH=candidate):
-                    self.assertEqual(changed_paths(), ["Casks/naonet.rb"])
+                    self.assertEqual(changed_paths(), ["Formula/naome-protocol.rb"])
                     with self.assertRaises(subprocess.CalledProcessError):
                         changed_paths()
             finally:

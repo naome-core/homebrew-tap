@@ -7,22 +7,9 @@ import subprocess
 
 
 def matrix(paths):
-    cask = protocol = False
-    for path in paths:
-        if path.endswith(".md"):
-            continue
-        if path in {"Casks/naonet.rb", "tools/test_naonet.sh"}:
-            cask = True
-        elif path == "Formula/naome-protocol.rb":
-            protocol = True
-        else:
-            cask = protocol = True
-    return {"include": [
-        {"runner": runner, "cask": cask, "protocol": protocol and runs_protocol}
-        for runner, runs_protocol in [("macos-15", True), ("macos-15-intel", False),
-                                      ("ubuntu-24.04", True), ("ubuntu-24.04-arm", False)]
-        if cask or (protocol and runs_protocol)
-    ]}
+    if all(path.endswith(".md") for path in paths):
+        return {"include": []}
+    return {"include": [{"runner": runner} for runner in ("macos-15", "ubuntu-24.04")]}
 
 
 def git_paths(*args):

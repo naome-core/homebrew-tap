@@ -68,15 +68,7 @@ jobs:
             printf '%s' "$NAOME_PACKAGE_PATCH" | base64 -d | git apply
           fi
 
-      - name: Install and upgrade naonet
-        if: matrix.cask
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: '1'
-          NAOME_BASE_SHA: ${{ inputs.base_sha || github.event.pull_request.base.sha || github.event.before }}
-        run: bash tools/test_naonet.sh "$NAOME_BASE_SHA"
-
       - name: Install and test NAOME Protocol
-        if: matrix.protocol
         env:
           HOMEBREW_NO_AUTO_UPDATE: '1'
         run: |
