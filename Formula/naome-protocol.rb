@@ -26,9 +26,15 @@ class NaomeProtocol < Formula
     descriptor = JSON.parse(shell_output("#{cli} capture reading.txt text/plain"))
     head = JSON.parse(shell_output("#{cli} snapshot readback --root #{descriptor}"))
 
-    system cli, "export", head, "exchange.json"
-    system cli, "--db", "receiver.sqlite", "import", "exchange.json", "--expected-head", head
-    system cli, "--db", "receiver.sqlite", "recover", head, descriptor, "received.txt", "--bytes", reading.size.to_s
+    if version.to_s == "0.1.17"
+      system cli, "export", head, "exchange.json"
+      system cli, "--db", "receiver.nao", "import", "exchange.json", "--expected-head", head
+    else
+      system cli, "extract", head, "exchange.nao"
+      system cli, "--db", "exchange.nao", "open", head
+      system cli, "--db", "receiver.nao", "merge", "exchange.nao", "--expected-head", head
+    end
+    system cli, "--db", "receiver.nao", "recover", head, descriptor, "received.txt", "--bytes", reading.size.to_s
     assert_equal reading.read, (testpath/"received.txt").read
   end
 end
