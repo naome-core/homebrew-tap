@@ -23,18 +23,29 @@ class NaomeProtocol < Formula
 
     reading = testpath/"reading.txt"
     reading.write("instrument readback\n")
-    descriptor = JSON.parse(shell_output("#{cli} capture reading.txt text/plain"))
-    head = JSON.parse(shell_output("#{cli} snapshot readback --root #{descriptor}"))
-
-    if version.to_s == "0.1.17"
-      system cli, "export", head, "exchange.json"
-      system cli, "--db", "receiver.nao", "import", "exchange.json", "--expected-head", head
-    else
+    if version.to_s == "0.1.18"
+      descriptor = JSON.parse(shell_output("#{cli} capture reading.txt text/plain"))
+      head = JSON.parse(shell_output("#{cli} snapshot readback --root #{descriptor}"))
       system cli, "extract", head, "exchange.nao"
       system cli, "--db", "exchange.nao", "open", head
       system cli, "--db", "receiver.nao", "merge", "exchange.nao", "--expected-head", head
+      system cli, "--db", "receiver.nao", "recover", head, descriptor, "received.txt", "--bytes", reading.size.to_s
+    else
+      run = lambda do |args|
+        reply = JSON.parse(shell_output("#{cli} --full-ids #{args}"))
+        assert_equal "complete", reply.fetch("status")
+        reply.fetch("data")
+      end
+
+      descriptor = run.call("capture file reading.txt text/plain")
+      head = run.call("snapshot readback --root #{descriptor}")
+      assert_equal head, run.call("extract #{head} exchange.nao").fetch("head")
+      assert_equal head, run.call("--db exchange.nao open #{head}").fetch("head")
+      imported = run.call("--db receiver.nao merge --source exchange.nao #{head}")
+      assert_equal [head], imported.map { |report| report.fetch("head") }
+      recover = "--db receiver.nao recover file #{head} #{descriptor} received.txt --bytes #{reading.size}"
+      assert_equal reading.size, run.call(recover)
     end
-    system cli, "--db", "receiver.nao", "recover", head, descriptor, "received.txt", "--bytes", reading.size.to_s
     assert_equal reading.read, (testpath/"received.txt").read
   end
 end
